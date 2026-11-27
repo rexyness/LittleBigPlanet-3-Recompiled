@@ -133,6 +133,7 @@ Status CurrentStatus() {
     };
     switch (phase) {
     case Lbp3Boot::kDriverCache: return {"Loading the graphics driver's cache", {}, -1.f};
+    case Lbp3Boot::kRefreshing: return counted("Updating shaders for this version");
     case Lbp3Boot::kReading: return counted("Loading shaders");
     case Lbp3Boot::kBuilding: return counted("Preparing shaders");
     case Lbp3Boot::kDone: return {"Starting LittleBigPlanet 3", {}, -1.f};

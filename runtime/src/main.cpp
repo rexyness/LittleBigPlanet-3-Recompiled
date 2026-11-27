@@ -27,6 +27,8 @@
 #include "ui/boot_overlay.h"
 #include "video/presenter.h"
 
+#include "common/lbp3_game_files.h"
+
 #include <SDL3/SDL_keycode.h>
 #include "hle/app_content.h"
 #include "hle/hle.h"
@@ -127,6 +129,10 @@ int main(int argc, char** argv) {
         else if (a == "--skip-intro") core::vfs::SetSkipIntro(true);
         else namesFile = a;
     }
+
+    // The shader refresh after an update reads the PS4 shader code from the game files
+    // (shadPS4 video_core/renderer_vulkan/lbp3_shader_refresh.h).
+    Lbp3GameFiles::Roots() = roots;
 
     try {
         // The user's extracted add-on packs, next to the game dump (hle/app_content.h).

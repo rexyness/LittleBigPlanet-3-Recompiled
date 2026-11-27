@@ -202,6 +202,11 @@ target_link_libraries(unlocktest PRIVATE hle)
 add_executable(vkcachetest tests/vkcachetest.cpp)
 target_link_libraries(vkcachetest PRIVATE hle)
 
+# The shader refresh after an update (shadPS4 lbp3_shader_refresh.h): an old cache refreshed from
+# the game files, against what the current build made. Needs the game files and two caches; no GPU.
+add_executable(shaderrefreshtest tests/shaderrefreshtest.cpp)
+target_link_libraries(shaderrefreshtest PRIVATE hle)
+
 # The best-of-both-worlds UX (best/README.md): the virtual file edits behind Quit Game in the
 # pause menu, the pause menu's two-press logic, the in-game menu's model, the language codes.
 add_executable(uxtest tests/uxtest.cpp)
