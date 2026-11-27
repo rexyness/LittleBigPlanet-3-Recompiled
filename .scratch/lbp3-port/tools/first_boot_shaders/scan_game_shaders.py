@@ -85,11 +85,13 @@ def shaders_in(buf):
                         break
                 k = buf.rfind(TOKEN, lo, k)
             if code is None and length:
-                # No vcc_hi token (the Shdr containers' shaders): the code, then the input usage
-                # slots (4 bytes each, count at footer + 13), then the footer.
-                start = j - 4 * buf[j + 13] - length
-                if start >= 0:
-                    code = buf[start:start + length]
+                # No vcc_hi token: a Shdr container's shader. Its code starts at
+                # Shdr + 16 + (u32 at Shdr + 24), the nearest Shdr header before the footer.
+                sh = buf.rfind(b"Shdr", 0, j)
+                if sh >= 0 and sh + 28 <= j:
+                    start = sh + 16 + struct.unpack_from("<I", buf, sh + 24)[0]
+                    if start + length <= j:
+                        code = buf[start:start + length]
             yield h, code
         j += len(SIG)
 
