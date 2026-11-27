@@ -1,3 +1,13 @@
+### For the next version (not released yet; move into its list of what's new)
+- **Updates no longer bring the shader freezes back.** When an update changes how the game's shaders are
+  translated, everything your PC had already built goes out of date: each place you'd visited froze again the
+  first time you went back (v0.1.9 did this). Now, on the first start after such an update, the game builds
+  them again from your own game files before you play. The loading screen shows **Updating shaders for this
+  version**: about 10 seconds, once. That first start is longer, about 40 s instead of about 15 s, while your
+  graphics driver builds them. In our test the game loaded 8,866 of its 9,566 saved shaders at start, against
+  2,819 before. A few stay out of date and build when you meet them, as before. `LBP3_SHADER_REFRESH=0` turns
+  it off.
+
 **v0.1.10: fire and Horrible Gas show up, quitting saves first, sharper stickers.**
 If you have v0.1.4 to v0.1.9, the launcher shows "v0.1.10 is out" when it opens: press **Update**. From
 v0.1.1 to v0.1.3, go to **Tools > Check for updates**. It installs v0.1.10 and keeps your saves, settings and
