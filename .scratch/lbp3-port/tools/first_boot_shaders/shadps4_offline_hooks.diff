@@ -1,0 +1,100 @@
+diff --git a/src/shader_recompiler/backend/spirv/spirv_emit_context.cpp b/src/shader_recompiler/backend/spirv/spirv_emit_context.cpp
+index ececaf8e..e0b6863b 100644
+--- a/src/shader_recompiler/backend/spirv/spirv_emit_context.cpp
++++ b/src/shader_recompiler/backend/spirv/spirv_emit_context.cpp
+@@ -5,6 +5,7 @@
+ #include "common/div_ceil.h"
+ #include "shader_recompiler/backend/spirv/spirv_emit_context.h"
+ #include "shader_recompiler/frontend/fetch_shader.h"
++#include "shader_recompiler/lbp3_offline.h"
+ #include "shader_recompiler/ir/attribute.h"
+ #include "shader_recompiler/ir/microinstruction.h"
+ #include "shader_recompiler/runtime_info.h"
+@@ -342,7 +343,10 @@ void EmitContext::DefineInputs() {
+         ASSERT(fetch_shader.attributes.size() <= IR::NumParams);
+         for (u32 semantic = 0; semantic < fetch_shader.attributes.size(); ++semantic) {
+             const auto& attrib = fetch_shader.attributes[semantic];
+-            const auto sharp = attrib.GetSharp(info);
++            const auto* lbp3_preset = Lbp3Offline::g_preset;
++            const auto sharp = lbp3_preset && lbp3_preset->attribs
++                                   ? lbp3_preset->attribs->at(semantic)
++                                   : attrib.GetSharp(info);
+             const Id type{GetAttributeType(*this, sharp.GetNumberFmt())[4]};
+             Id id{DefineInput(type, semantic)};
+             if (attrib.GetStepRate() != Gcn::VertexAttribute::InstanceIdType::None) {
+diff --git a/src/shader_recompiler/frontend/fetch_shader.cpp b/src/shader_recompiler/frontend/fetch_shader.cpp
+index c48e91cd..d07fe7ad 100644
+--- a/src/shader_recompiler/frontend/fetch_shader.cpp
++++ b/src/shader_recompiler/frontend/fetch_shader.cpp
+@@ -6,6 +6,11 @@
+ #include "shader_recompiler/frontend/decode.h"
+ #include "shader_recompiler/frontend/fetch_shader.h"
+ #include "shader_recompiler/frontend/opcodes.h"
++#include "shader_recompiler/lbp3_offline.h"
++
++namespace Shader::Lbp3Offline {
++thread_local const Preset* g_preset = nullptr;
++} // namespace Shader::Lbp3Offline
+ 
+ namespace Shader::Gcn {
+ 
+@@ -44,6 +49,10 @@ bool ParseFetchShader(const Shader::Info& info, FetchShaderData& out_fetch_data)
+     if (!info.has_fetch_shader) {
+         return false;
+     }
++    if (const auto* p = Lbp3Offline::g_preset; p && p->fetch) {
++        out_fetch_data = *p->fetch;
++        return true;
++    }
+ 
+     out_fetch_data.attributes.clear();
+ 
+diff --git a/src/shader_recompiler/frontend/translate/translate.cpp b/src/shader_recompiler/frontend/translate/translate.cpp
+index ed2a5b67..9fdb61c5 100644
+--- a/src/shader_recompiler/frontend/translate/translate.cpp
++++ b/src/shader_recompiler/frontend/translate/translate.cpp
+@@ -8,6 +8,7 @@
+ #include "shader_recompiler/frontend/fetch_shader.h"
+ #include "shader_recompiler/frontend/translate/translate.h"
+ #include "shader_recompiler/info.h"
++#include "shader_recompiler/lbp3_offline.h"
+ #include "shader_recompiler/ir/attribute.h"
+ #include "shader_recompiler/ir/condition.h"
+ #include "shader_recompiler/ir/reg.h"
+@@ -1195,7 +1196,10 @@ void Translator::EmitFetch(const GcnInst& inst) {
+         IR::VectorReg dst_reg{attrib.dest_vgpr};
+ 
+         // Read the V# of the attribute to figure out component number and type.
+-        const auto buffer = attrib.GetSharp(info);
++        const auto* lbp3_preset = Lbp3Offline::g_preset;
++        const auto buffer = lbp3_preset && lbp3_preset->attribs
++                                ? lbp3_preset->attribs->at(semantic)
++                                : attrib.GetSharp(info);
+         const auto values =
+             ir.CompositeConstruct(ir.GetAttribute(attr, 0), ir.GetAttribute(attr, 1),
+                                   ir.GetAttribute(attr, 2), ir.GetAttribute(attr, 3));
+diff --git a/src/shader_recompiler/ir/passes/flatten_extended_userdata_pass.cpp b/src/shader_recompiler/ir/passes/flatten_extended_userdata_pass.cpp
+index 67d361a8..b79829b2 100644
+--- a/src/shader_recompiler/ir/passes/flatten_extended_userdata_pass.cpp
++++ b/src/shader_recompiler/ir/passes/flatten_extended_userdata_pass.cpp
+@@ -15,6 +15,7 @@
+ #include "core/emulator_settings.h"
+ #include "core/signals.h"
+ #include "shader_recompiler/info.h"
++#include "shader_recompiler/lbp3_offline.h"
+ #include "shader_recompiler/ir/ir_emitter.h"
+ #include "shader_recompiler/ir/opcodes.h"
+ #include "shader_recompiler/ir/passes/srt.h"
+@@ -855,7 +856,11 @@ void FlattenExtendedUserdataPass(IR::Program& program) {
+         SetFlatbufOffset(readconst, GetFlatbufOffset(original));
+     }
+ 
+-    program.info.RefreshFlatBuf();
++    if (const auto* p = Shader::Lbp3Offline::g_preset; p && p->flat_buf) {
++        program.info.flattened_ud_buf.assign(p->flat_buf->begin(), p->flat_buf->end());
++    } else {
++        program.info.RefreshFlatBuf();
++    }
+ }
+ 
+ } // namespace Shader::Optimization
